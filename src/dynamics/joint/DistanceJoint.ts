@@ -213,7 +213,7 @@ export class DistanceJoint extends Joint {
       this.m_length = +def.length;
     } else if (def.length < 0) {
       // don't change length
-    } else if (def.anchorA || def.anchorA || def.anchorA || def.anchorA) {
+    } else if (def.anchorA || def.anchorB || def.localAnchorA || def.localAnchorB) {
       this.m_length = Vec2.distance(
         this.m_bodyA.getWorldPoint(this.m_localAnchorA),
         this.m_bodyB.getWorldPoint(this.m_localAnchorB),
