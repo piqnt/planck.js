@@ -81,16 +81,18 @@ export class EdgeShape extends Shape {
 
       vertex0: this.m_vertex0,
       vertex3: this.m_vertex3,
+      hasVertex0: this.m_hasVertex0,
+      hasVertex3: this.m_hasVertex3,
     };
   }
 
   /** @hidden */
   static _deserialize(data: any): EdgeShape {
     const shape = new EdgeShape(data.vertex1, data.vertex2);
-    if (shape.m_hasVertex0) {
+    if (data.hasVertex0) {
       shape.setPrevVertex(data.vertex0);
     }
-    if (shape.m_hasVertex3) {
+    if (data.hasVertex3) {
       shape.setNextVertex(data.vertex3);
     }
     return shape;
