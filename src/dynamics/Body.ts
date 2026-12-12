@@ -254,7 +254,7 @@ export class Body {
 
     // the swept motion for CCD
     this.m_sweep = new Sweep();
-    this.m_sweep.setTransform(this.m_xf);
+    this.m_sweep.setTransform(this.m_xf, def.angle);
 
     // position and velocity correction
     this.c_velocity = new Velocity();
@@ -597,7 +597,8 @@ export class Body {
       this.m_xf.setTransform(a as TransformValue);
     }
 
-    this.m_sweep.setTransform(this.m_xf);
+    // keep the given angle as is, like Box2D, so it is not wrapped to [-pi, pi]
+    this.m_sweep.setTransform(this.m_xf, b);
 
     const broadPhase = this.m_world.m_broadPhase;
     for (let f = this.m_fixtureList; f; f = f.m_next) {

@@ -50,12 +50,16 @@ export class Sweep {
     this.a0 = 0;
   }
 
-  setTransform(xf: TransformValue): void {
+  /**
+   * @param angle The angle in radians, kept as is. If not given, it is read from
+   * the rotation of xf, which is in [-pi, pi].
+   */
+  setTransform(xf: TransformValue, angle?: number): void {
     matrix.transformVec2(temp, xf, this.localCenter);
     matrix.copyVec2(this.c, temp);
     matrix.copyVec2(this.c0, temp);
 
-    this.a = this.a0 = math_atan2(xf.q.s, xf.q.c);
+    this.a = this.a0 = typeof angle === "number" ? angle : math_atan2(xf.q.s, xf.q.c);
   }
 
   setLocalCenter(localCenter: Vec2Value, xf: TransformValue): void {
