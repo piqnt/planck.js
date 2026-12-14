@@ -63,4 +63,27 @@ describe("DistanceJoint", function (): void {
     expect(b1.getPosition().x).closeTo(2, 1e-1);
     expect(b2.getPosition().x).closeTo(12, 1e-1);
   });
+
+  it("recomputes length when only a local anchor is reset", function (): void {
+    var world = new World();
+
+    var b1 = world.createBody({ position: new Vec2(0, 0), type: "dynamic" });
+    b1.createFixture(new CircleShape(1));
+
+    var b2 = world.createBody({ position: new Vec2(10, 0), type: "dynamic" });
+    b2.createFixture(new CircleShape(1));
+
+    var joint = new DistanceJoint({}, b1, b2, new Vec2(0, 0), new Vec2(10, 0));
+    world.createJoint(joint);
+    expect(joint.getLength()).closeTo(10, 1e-9);
+
+    joint._reset({ localAnchorB: new Vec2(-2, 0) });
+    expect(joint.getLength()).closeTo(8, 1e-9);
+
+    joint._reset({ localAnchorA: new Vec2(1, 0) });
+    expect(joint.getLength()).closeTo(7, 1e-9);
+
+    joint._reset({ anchorB: new Vec2(13, 0) });
+    expect(joint.getLength()).closeTo(12, 1e-9);
+  });
 });
