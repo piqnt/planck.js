@@ -1,0 +1,48 @@
+import { Runtime } from "polymatic";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { KeyboardManager } from "../testbed/Keyboard";
+
+describe("KeyboardManager", () => {
+  let keyboard: KeyboardManager;
+  let activeKeys: Record<string, boolean>;
+
+  beforeEach(() => {
+    vi.stubGlobal("window", new EventTarget());
+    keyboard = new KeyboardManager();
+    activeKeys = {};
+    Runtime.activate(keyboard, { activeKeys });
+  });
+
+  afterEach(() => {
+    Runtime.deactivate(keyboard);
+    vi.unstubAllGlobals();
+  });
+
+  function press(keyCode: number) {
+    window.dispatchEvent(Object.assign(new Event("keydown"), { keyCode }));
+  }
+
+  it("releases held controls when the window loses focus without a keyup", () => {
+    press(39); // right arrow
+    press(87); // W
+    press(32); // space
+    expect(activeKeys).toMatchObject({ right: true, W: true, up: true, fire: true });
+
+    window.dispatchEvent(new Event("blur"));
+    expect(Object.values(activeKeys).some(Boolean)).toBe(false);
+
+    press(65); // recomputing the aliases must not restore old keys
+    expect(activeKeys.left).toBe(true);
+    expect(activeKeys.right).toBeFalsy();
+    expect(activeKeys.fire).toBeFalsy();
+  });
+
+  it("releases keys and stops listening when deactivated", () => {
+    press(68);
+    Runtime.deactivate(keyboard);
+    expect(activeKeys.right).toBeFalsy();
+    press(65);
+    expect(activeKeys.left).toBeFalsy();
+  });
+});
