@@ -12,6 +12,7 @@ export class KeyboardManager extends Middleware<KeyboardContext> {
   }
 
   handleActivate = () => {
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
     window.addEventListener("blur", this.releaseKeys);
     window.addEventListener("keydown", this.handleKeydown);
     window.addEventListener("keyup", this.handleKeyup);
@@ -19,6 +20,7 @@ export class KeyboardManager extends Middleware<KeyboardContext> {
   };
 
   handleDeactivate = () => {
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     window.removeEventListener("blur", this.releaseKeys);
     window.removeEventListener("keydown", this.handleKeydown);
     window.removeEventListener("keyup", this.handleKeyup);
@@ -27,6 +29,10 @@ export class KeyboardManager extends Middleware<KeyboardContext> {
   };
 
   private downKeys: Record<number, boolean> = {};
+
+  private handleVisibilityChange = () => {
+    if (document.hidden) this.releaseKeys();
+  };
 
   // A key released outside the window may never send us a keyup.
   private releaseKeys = () => {

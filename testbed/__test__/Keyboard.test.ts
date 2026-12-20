@@ -9,6 +9,7 @@ describe("KeyboardManager", () => {
 
   beforeEach(() => {
     vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
     keyboard = new KeyboardManager();
     activeKeys = {};
     Runtime.activate(keyboard, { activeKeys });
@@ -36,6 +37,29 @@ describe("KeyboardManager", () => {
     expect(activeKeys.left).toBe(true);
     expect(activeKeys.right).toBeFalsy();
     expect(activeKeys.fire).toBeFalsy();
+  });
+
+  it("clears held controls when the page becomes hidden without a window blur", () => {
+    press(39); // both aliases for right are down
+    press(68);
+    press(13);
+    Object.assign(document, { hidden: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(Object.values(activeKeys).some(Boolean)).toBe(false);
+
+    Object.assign(document, { hidden: false });
+    press(87);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(activeKeys.up).toBe(true);
+    expect(activeKeys.right).toBeFalsy();
+    expect(activeKeys.fire).toBeFalsy();
+  });
+
+  it("removes the document listener when deactivated", () => {
+    const remove = vi.spyOn(document, "removeEventListener");
+    Runtime.deactivate(keyboard);
+    expect(remove).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
+    remove.mockRestore();
   });
 
   it("releases keys and stops listening when deactivated", () => {
