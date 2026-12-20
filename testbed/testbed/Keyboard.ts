@@ -12,18 +12,38 @@ export class KeyboardManager extends Middleware<KeyboardContext> {
   }
 
   handleActivate = () => {
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    window.addEventListener("blur", this.releaseKeys);
     window.addEventListener("keydown", this.handleKeydown);
     window.addEventListener("keyup", this.handleKeyup);
     window.addEventListener("keypress", this.handleKeypress);
   };
 
   handleDeactivate = () => {
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+    window.removeEventListener("blur", this.releaseKeys);
     window.removeEventListener("keydown", this.handleKeydown);
     window.removeEventListener("keyup", this.handleKeyup);
     window.removeEventListener("keypress", this.handleKeypress);
+    this.releaseKeys();
   };
 
   private downKeys: Record<number, boolean> = {};
+
+  private handleVisibilityChange = () => {
+    if (document.hidden) this.releaseKeys();
+  };
+
+  // A key released outside the window may never send us a keyup.
+  private releaseKeys = () => {
+    for (const code of Object.keys(this.downKeys)) {
+      const keyCode = Number(code);
+      if (this.downKeys[keyCode]) {
+        this.downKeys[keyCode] = false;
+        this.updateActiveKeys(keyCode, false);
+      }
+    }
+  };
 
   // `left`/`right`/`up`/`down` (arrows or WASD), `fire` (space or enter), and characters
   private updateActiveKeys(keyCode: number, down: boolean) {
