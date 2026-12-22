@@ -49,6 +49,11 @@
         "angle": { "type": "number" },
         "linearVelocity": { "$ref": "#Vec2" },
         "angularVelocity": { "type": "number" },
+        "linearDamping": { "type": "number" },
+        "angularDamping": { "type": "number" },
+        "gravityScale": { "type": "number" },
+        "allowSleep": { "type": "boolean" },
+        "active": { "type": "boolean" },
         "fixtures": {
           "type": "array",
           "items": { "$ref": "#Ref" }

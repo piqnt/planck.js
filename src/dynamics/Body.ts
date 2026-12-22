@@ -300,6 +300,11 @@ export class Body {
       angle: this.m_xf.q.getAngle(),
       linearVelocity: this.m_linearVelocity,
       angularVelocity: this.m_angularVelocity,
+      linearDamping: this.m_linearDamping,
+      angularDamping: this.m_angularDamping,
+      gravityScale: this.m_gravityScale,
+      allowSleep: this.m_autoSleepFlag,
+      active: this.m_activeFlag,
       fixtures,
     };
   }

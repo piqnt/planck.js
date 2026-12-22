@@ -85,4 +85,25 @@ describe("Serializer", function (): void {
     expect(shape.m_hasVertex0).equal(false);
     expect(shape.m_hasVertex3).equal(false);
   });
+
+  it("keeps damping, gravity scale, sleep and active settings of a body", function (): void {
+    const world = new World();
+    world.createBody({
+      type: "dynamic",
+      linearDamping: 0.5,
+      angularDamping: 0.25,
+      gravityScale: 0,
+      allowSleep: false,
+      active: false,
+    });
+
+    const json = JSON.parse(JSON.stringify(Serializer.toJson(world)));
+    const body = Serializer.fromJson(json).getBodyList();
+
+    expect(body.getLinearDamping()).equal(0.5);
+    expect(body.getAngularDamping()).equal(0.25);
+    expect(body.getGravityScale()).equal(0);
+    expect(body.isSleepingAllowed()).equal(false);
+    expect(body.isActive()).equal(false);
+  });
 });
