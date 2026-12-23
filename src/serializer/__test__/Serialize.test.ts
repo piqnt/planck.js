@@ -85,4 +85,31 @@ describe("Serializer", function (): void {
     expect(shape.m_hasVertex0).equal(false);
     expect(shape.m_hasVertex3).equal(false);
   });
+
+  it("keeps the velocity of a spinning body with an off-center mass", function (): void {
+    const world = new World();
+    const body = world.createBody({
+      type: "dynamic",
+      position: new Vec2(1, 2),
+      angle: 0.5,
+    });
+    body.createFixture(new CircleShape(new Vec2(3, 0), 1), 1);
+    body.createFixture(new CircleShape(new Vec2(0, 2), 1), 2);
+    body.setLinearVelocity(new Vec2(1, -4));
+    body.setAngularVelocity(2);
+
+    const json = JSON.parse(JSON.stringify(Serializer.toJson(world)));
+    const world2 = Serializer.fromJson(json);
+    const body2 = world2.getBodyList();
+
+    expect(body2.getLinearVelocity().x).closeTo(1, 1e-9);
+    expect(body2.getLinearVelocity().y).closeTo(-4, 1e-9);
+    expect(body2.getAngularVelocity()).equal(2);
+
+    // The loaded body also moves the same way.
+    world.step(1 / 60);
+    world2.step(1 / 60);
+    expect(body2.getPosition().x).closeTo(body.getPosition().x, 1e-9);
+    expect(body2.getPosition().y).closeTo(body.getPosition().y, 1e-9);
+  });
 });
