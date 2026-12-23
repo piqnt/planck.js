@@ -598,7 +598,6 @@ export class World {
       const je0 = je;
       je = je.next;
 
-      this.publish("remove-joint", je0.joint);
       this.destroyJoint(je0.joint);
 
       b.m_jointList = je;
