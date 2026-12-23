@@ -309,10 +309,14 @@ export class Body {
     const body = new Body(world, data);
 
     if (data.fixtures) {
+      // Adding a fixture moves the center of mass and adjusts the linear velocity for it,
+      // but the saved velocity is already the velocity of the final center of mass.
+      const linearVelocity = Vec2.clone(body.m_linearVelocity);
       for (let i = data.fixtures.length - 1; i >= 0; i--) {
         const fixture = restore(Fixture, data.fixtures[i], body);
         body._addFixture(fixture);
       }
+      body.m_linearVelocity.setVec2(linearVelocity);
     }
     return body;
   }
