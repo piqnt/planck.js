@@ -3,6 +3,8 @@ import { describe, it, expect } from "vitest";
 import { Vec2 } from "../common/Vec2";
 import { World } from "../dynamics/World";
 import { BoxShape } from "../collision/shape/BoxShape";
+import { Joint } from "../dynamics/Joint";
+import { RevoluteJoint } from "../dynamics/joint/RevoluteJoint";
 
 // registers Box-Box collision
 import "../collision/shape/CollidePolygon";
@@ -69,5 +71,28 @@ describe("World", function (): void {
     expect(position.x).closeTo(0.0, 1e-5);
     expect(position.y).closeTo(1.015, 5e-5);
     expect(angle).closeTo(0.0, 1e-5);
+  });
+
+  it("publishes remove-joint once for each joint of a destroyed body", function (): void {
+    const world = new World();
+    const bodyA = world.createBody({ type: "dynamic" });
+    const bodyB = world.createBody({ type: "dynamic" });
+    const bodyC = world.createBody({ type: "dynamic" });
+    const joint1 = world.createJoint(new RevoluteJoint({}, bodyA, bodyB, new Vec2(0, 0)));
+    const joint2 = world.createJoint(new RevoluteJoint({}, bodyC, bodyA, new Vec2(0, 0)));
+    const joint3 = world.createJoint(new RevoluteJoint({}, bodyB, bodyC, new Vec2(0, 0)));
+
+    const removed: Joint[] = [];
+    world.on("remove-joint", (joint) => removed.push(joint));
+
+    world.destroyBody(bodyA);
+    expect(removed).toHaveLength(2);
+    expect(removed).toContain(joint1);
+    expect(removed).toContain(joint2);
+    expect(world.getJointCount()).toBe(1);
+
+    world.destroyJoint(joint3);
+    expect(removed).toHaveLength(3);
+    expect(removed[2]).toBe(joint3);
   });
 });
