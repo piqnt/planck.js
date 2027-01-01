@@ -180,6 +180,21 @@ export class AABB {
     return true;
   }
 
+  /**
+   * True if there is a gap wider than `gap` between two AABBs, along x or y.
+   * Returns false when the bounds are not finite numbers.
+   *
+   * @internal
+   */
+  static isApart(a: AABBValue, b: AABBValue, gap: number): boolean {
+    return (
+      b.lowerBound.x - a.upperBound.x > gap ||
+      a.lowerBound.x - b.upperBound.x > gap ||
+      b.lowerBound.y - a.upperBound.y > gap ||
+      a.lowerBound.y - b.upperBound.y > gap
+    );
+  }
+
   static areEqual(a: AABBValue, b: AABBValue): boolean {
     return Vec2.areEqual(a.lowerBound, b.lowerBound) && Vec2.areEqual(a.upperBound, b.upperBound);
   }
