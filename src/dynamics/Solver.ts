@@ -14,7 +14,8 @@ import { Body } from "./Body";
 import type { Contact } from "./Contact";
 import { Joint } from "./Joint";
 import { TimeOfImpact, TOIInput, TOIOutput, TOIOutputState } from "../collision/TimeOfImpact";
-import { Distance, DistanceInput, DistanceOutput, SimplexCache } from "../collision/Distance";
+import { Distance, DistanceInput, DistanceOutput, DistanceProxy, SimplexCache } from "../collision/Distance";
+import { AABB, AABBValue } from "../collision/AABB";
 import { World } from "./World";
 import { Sweep } from "../common/Sweep";
 
@@ -22,6 +23,7 @@ import { Sweep } from "../common/Sweep";
 /** @internal */ const math_abs = Math.abs;
 /** @internal */ const math_sqrt = Math.sqrt;
 /** @internal */ const math_min = Math.min;
+/** @internal */ const math_max = Math.max;
 
 export class TimeStep {
   /** time step */
@@ -58,6 +60,45 @@ export class TimeStep {
 /** @internal */ const backup = new Sweep();
 /** @internal */ const backup1 = new Sweep();
 /** @internal */ const backup2 = new Sweep();
+
+/**
+ * Upper bound of how far rotation moves a shape out of the AABB of its swept
+ * proxy, which only covers the first and the last pose of the sweep.
+ *
+ * @internal
+ */
+function sweptBulge(body: Body, proxy: DistanceProxy): number {
+  const sweep = body.m_sweep;
+  // The proxy may be older than the last advance, this is the angle of the full sweep.
+  const angle = (sweep.a - sweep.a0) / (1.0 - sweep.alpha0);
+  if (angle === 0) {
+    return 0;
+  }
+  let radiusSqr = 0;
+  for (let i = 0; i < proxy.m_count; ++i) {
+    radiusSqr = math_max(radiusSqr, matrix.distSqrVec2(proxy.m_vertices[i], sweep.localCenter));
+  }
+  // Height of a circular segment: r * (1 - cos(angle / 2)) <= r * angle^2 / 8
+  return 0.125 * angle * angle * math_sqrt(radiusSqr);
+}
+
+/**
+ * True if the two swept proxies in `input` are certain not to meet in this step.
+ *
+ * @internal
+ */
+function isSweptApart(bodyA: Body, aabbA: AABBValue, bodyB: Body, aabbB: AABBValue): boolean {
+  // A kinematic body that took part in a TOI event is left at the TOI, and its AABB is not updated.
+  if ((bodyA.isKinematic() && bodyA.m_sweep.alpha0 > 0) || (bodyB.isKinematic() && bodyB.m_sweep.alpha0 > 0)) {
+    return false;
+  }
+  const gap = 4.0 * Settings.linearSlop;
+  if (!AABB.isApart(aabbA, aabbB, gap)) {
+    return false;
+  }
+  const bulge = sweptBulge(bodyA, input.proxyA) + sweptBulge(bodyB, input.proxyB);
+  return bulge === 0 || AABB.isApart(aabbA, aabbB, gap + bulge);
+}
 
 /**
  * Contact impulses for reporting. Impulses are used instead of forces because
@@ -574,7 +615,13 @@ export class Solver {
           input.sweepB.set(bB.m_sweep);
           input.tMax = 1.0;
 
-          TimeOfImpact(output, input);
+          if (isSweptApart(bA, fA.m_proxies[indexA].aabb, bB, fB.m_proxies[indexB].aabb)) {
+            // The shapes can not meet in this step, skip the root finder.
+            output.state = TOIOutputState.e_separated;
+            output.t = input.tMax;
+          } else {
+            TimeOfImpact(output, input);
+          }
 
           // Beta is the fraction of the remaining portion of the [time?].
           const beta = output.t;

@@ -488,6 +488,12 @@ export class World {
       b.m_xf.p.sub(newOrigin);
       b.m_sweep.c0.sub(newOrigin);
       b.m_sweep.c.sub(newOrigin);
+      for (let f = b.m_fixtureList; f; f = f.m_next) {
+        for (let i = 0; i < f.m_proxyCount; ++i) {
+          f.m_proxies[i].aabb.lowerBound.sub(newOrigin);
+          f.m_proxies[i].aabb.upperBound.sub(newOrigin);
+        }
+      }
     }
 
     for (let j = this.m_jointList; j; j = j.m_next) {
