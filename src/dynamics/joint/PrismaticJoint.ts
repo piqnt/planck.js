@@ -809,9 +809,9 @@ export class PrismaticJoint extends Joint {
     if (this.m_enableLimit) {
       const translation = Vec2.dot(axis, d);
       if (math_abs(this.m_upperTranslation - this.m_lowerTranslation) < 2.0 * linearSlop) {
-        // Prevent large angular corrections
-        C2 = clamp(translation, -maxLinearCorrection, maxLinearCorrection);
-        linearError = math_max(linearError, math_abs(translation));
+        // Prevent large linear corrections
+        C2 = clamp(translation - this.m_lowerTranslation, -maxLinearCorrection, maxLinearCorrection);
+        linearError = math_max(linearError, math_abs(translation - this.m_lowerTranslation));
         active = true;
       } else if (translation <= this.m_lowerTranslation) {
         // Prevent large linear corrections and allow some slop.
